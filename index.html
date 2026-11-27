@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<style>:root{color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}[hidden]{display:none!important}</style>
+<style>:root{--star:#b7791f;--star-soft:#fdf3d8;color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}[hidden]{display:none!important}</style>
 <title>Aviation Drills</title>
 <style>
 /* Layout: chart-paper column; the drill card is the whole page */
@@ -24,10 +24,10 @@
   --body:system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--star:#f0c25a;--star-soft:#3a3018;
   --paper:#0f1722; --panel:#172231; --ink:#e3eaf2; --muted:#93a3b6; --rule:#2a394b;
   --magenta:#ec6ab5; --magenta-soft:#3a1c30; --good:#5cc78e; --good-soft:#143025; --bad:#f08a7a; --bad-soft:#3a1d1a; --t-rule:#1c4231; --t-pat:#1f3654; --t-sq:#4d3f12; --t-core:#4d2424; --t-mir:#1b2633; color-scheme:dark}}
-:root[data-theme="dark"]{
+:root[data-theme="dark"]{--star:#f0c25a;--star-soft:#3a3018;
   --paper:#0f1722; --panel:#172231; --ink:#e3eaf2; --muted:#93a3b6; --rule:#2a394b;
   --magenta:#ec6ab5; --magenta-soft:#3a1c30; --good:#5cc78e; --good-soft:#143025; --bad:#f08a7a; --bad-soft:#3a1d1a; --t-rule:#1c4231; --t-pat:#1f3654; --t-sq:#4d3f12; --t-core:#4d2424; --t-mir:#1b2633; color-scheme:dark}
 *{box-sizing:border-box}
@@ -105,7 +105,7 @@ h2{font-size:1.7rem}
 h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-top:-4px}
 .tabs button,.sk tbody tr,.seg button,.btn{-webkit-tap-highlight-color:transparent}
-.tabs button{font:600 .98rem var(--body);color:var(--muted);background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 14px 9px;cursor:pointer;margin-bottom:-1px}
+.tabs button{font:600 .98rem var(--body);white-space:nowrap;color:var(--muted);background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 14px 9px;cursor:pointer;margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--magenta)}
 .tabs button:focus-visible{outline:2px solid var(--magenta);outline-offset:-2px;border-radius:6px}
 .progress{display:flex;flex-direction:column;gap:24px}
@@ -142,6 +142,23 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
 .wxtxt.wrap{white-space:pre-wrap!important;overflow-wrap:anywhere}
 @media (max-width:440px){.wxtxt{font-size:.72rem!important;padding:10px 8px!important}}
 .wxtxt{font:500 .8rem/1.6 var(--mono);white-space:pre;overflow-x:auto;background:var(--paper);border-radius:8px;padding:10px 12px;margin:10px 0 0;color:var(--ink)}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.star-btn{display:inline-flex;align-items:center;gap:6px;font:600 .82rem var(--body);color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.star-btn svg path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star-btn[aria-pressed="true"]{color:var(--star);border-color:var(--star);background:var(--star-soft)}
+.star-btn[aria-pressed="true"] svg path{fill:currentColor}
+.star-btn:focus-visible,.star-x:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
+.star-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.star-head h3{margin:0}
+.starlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.starlist>li{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+.sl-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.star-x{border:0;background:transparent;color:var(--star);cursor:pointer;padding:4px;display:inline-flex;-webkit-tap-highlight-color:transparent}
+.sl-q{font-size:1rem;line-height:1.45}.sl-a{font-size:.9rem;color:var(--muted)}.sl-a b{color:var(--ink);font-family:var(--mono)}
+.tabs{overflow-x:auto;scrollbar-width:none}
+@media (max-width:440px){.tabs button{padding:10px 10px 9px;font-size:.92rem}}
+.starlist details summary{-webkit-tap-highlight-color:transparent;cursor:pointer;font-weight:600;font-size:.9rem;color:var(--magenta)}
+.starlist details .steps{margin-top:8px}
 .start-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -251,7 +268,7 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
     </div>
     <div class="prog" id="prog" hidden><i id="progBar"></i></div>
     <div class="ses-info" id="sesInfo" hidden></div>
-    <div class="tabs" id="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-new" data-tab="new">New session</button><button type="button" role="tab" id="tab-prog" data-tab="prog">Progress</button></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-new" data-tab="new">New session</button><button type="button" role="tab" id="tab-prog" data-tab="prog">Progress</button><button type="button" role="tab" id="tab-star" data-tab="star">Starred</button></div>
     <div class="controls" id="controls">
       <p class="mult-note" id="multNote" hidden>Adaptive: times table facts plus mental shortcuts like × 1,500, ÷ 2,500, ÷ 60 and halves. Weak and slow items come back more often.</p>
       <div class="mode" id="lvlWrap">
@@ -275,9 +292,10 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
       <div class="start-row"><button class="btn" type="button" id="startBtn">Start session</button><span class="est" id="selInfo" aria-live="polite"></span></div>
     </div>
     <div class="progress" id="progView" hidden></div>
+    <div class="progress" id="starView" hidden></div>
     <div class="play" id="playView" hidden>
     <div>
-      <div class="qtype" id="qtype"></div>
+      <div class="q-head"><div class="qtype" id="qtype"></div><button type="button" class="star-btn" id="starBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg><span>Star</span></button></div>
       <p class="question" id="question"></p>
     </div>
     <div class="choices" id="choices" hidden></div>
@@ -825,7 +843,7 @@ function bump(key,ok,sec,target){const it=items[key]=items[key]||{n:0,ok:0,slow:
 function logAnswer(c,ok,sec){qn++;bump('s:'+c.key,ok,sec,TARGET[c.key]);(c.items||[]).forEach(k=>bump(k,ok,sec,c.target||TARGET[c.key]));
   const lg=load('dmd-log')||{},a=lg[c.key]=lg[c.key]||[];a.push([ok?1:0,sec,c.target||TARGET[c.key]]);if(a.length>50)a.splice(0,a.length-50);
   store('dmd-log',lg);store('dmd-items',items);store('dmd-qn',qn);}
-function wOf(key,boxw,neww){const it=items[key];if(!it)return neww;let w=boxw[it.box];const gap=qn-it.lastQ;if(gap<3)w*=.1;else if(gap<6)w*=.5;return w;}
+function wOf(key,boxw,neww){const it=items[key],sb=STARB[key]||1;if(!it)return neww*sb;let w=boxw[it.box]*sb;const gap=qn-it.lastQ;if(gap<3)w*=.1;else if(gap<6)w*=.5;return w;}
 function wpick(keys,boxw=BOXW,neww=NEWW){const ws=keys.map(k=>wOf(k,boxw,neww)),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<keys.length;i++){r-=ws[i];if(r<=0)return keys[i];}return keys[keys.length-1];}
 const pickSkill=()=>wpick(chosen.map(k=>'s:'+k),SKW,SKNEW).slice(2);
 const onlyMult=()=>chosen.length===1&&chosen[0]==='mult';
@@ -836,7 +854,8 @@ const FACTS=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)FACTS.push('m:'+a+'x'+b
 const BKEYS=Object.keys(BRIDGE);
 let lastM='';
 function mNext(){let key;const due=FACTS.concat(BKEYS).filter(k=>items[k]&&items[k].box===0&&qn-items[k].lastQ>=3&&k!==lastM);
-  if(due.length&&Math.random()<.5)key=pick(due);else for(let i=0;i<10;i++){key=Math.random()<.45?wpick(FACTS):wpick(BKEYS);if(key!==lastM)break;}lastM=key;
+  const starIt=STARITEMS.filter(k=>k!==lastM);
+  if(due.length&&Math.random()<.5)key=pick(due);else if(starIt.length&&Math.random()<.25)key=pick(starIt);else for(let i=0;i<10;i++){key=Math.random()<.45?wpick(FACTS):wpick(BKEYS);if(key!==lastM)break;}lastM=key;
   if(BRIDGE[key]){const g=BRIDGE[key].gen();return Object.assign(g,{unit:'',tol:g.tol||0,items:[key],target:15});}
   const [lo,hi]=key.slice(2).split('x').map(Number),swap=Math.random()<.5,a=swap?hi:lo,b=swap?lo:hi,p=a*b,it=items[key],strong=it&&it.box>=3;
   const r=Math.random(),form=r<(strong?.3:.6)?'fwd':r<(strong?.65:.8)?'rev':'div',tbl=mTable(a,b),hint=mHint(a,b);
@@ -899,6 +918,33 @@ function renderProg(){const el=$('progView'),hist=load('dmd-hist')||[],misses=lo
     $('cellInfo').textContent=it?`${name}: ${it.ok} of ${it.n} right, ${it.slow} slow, recent avg ${it.sec.toFixed(1)}s. ${STATE_LBL[mState(it)]}.`:`${name}: not practiced yet.`;}));
   const rb=$('resetBtn');let armed=false;rb.addEventListener('click',()=>{if(!armed){armed=true;rb.textContent='Tap again to erase all progress';rb.classList.add('danger');setTimeout(()=>{armed=false;if(rb.isConnected){rb.textContent='Reset progress';rb.classList.remove('danger');}},4000);return;}
     items={};qn=0;['dmd-items','dmd-qn','dmd-log','dmd-hist','dmd-misses'].forEach(k=>store(k,null));renderProg();});}
+// ---- Starred questions ----
+// A star saves the exact question (to review or practice again) and boosts similar ones: the same skill comes up more, the same
+// question shape (wording with the numbers swapped out) is preferred, and a starred Math skills item is drawn more often.
+const STAR_KEEP=['q','ans','tol','unit','steps','say','extra','choices','time','dur','hdg','rwy','exact','target','items'];
+let stars=load('dmd-stars')||[];
+const shapeOf=q=>String(q).split('<pre')[0].replace(/<[^>]+>/g,'').replace(/\d[\d,.]*/g,'#').replace(/\b[A-Z]{3,5}\b/g,'@').replace(/\s+/g,' ').trim();
+const starId=c=>c.key+'|'+shapeOf(c.q)+'|'+String(c.q).replace(/<[^>]+>/g,'').length+'|'+c.ans;
+let STARB={},STARSHAPE={},STARITEMS=[];
+function indexStars(){STARB={};STARSHAPE={};STARITEMS=[];for(const s of stars){STARB['s:'+s.k]=1.6;(STARSHAPE[s.k]=STARSHAPE[s.k]||new Set()).add(shapeOf(s.c.q));
+  for(const it of s.c.items||[]){STARB[it]=2;if(!STARITEMS.includes(it))STARITEMS.push(it);}}}
+indexStars();
+const isStarred=c=>!!c&&stars.some(s=>s.id===starId(c));
+function toggleStar(){if(!cur)return;const id=starId(cur),i=stars.findIndex(s=>s.id===id);
+  if(i>=0)stars.splice(i,1);else{const c={};STAR_KEEP.forEach(k=>{if(cur[k]!==undefined)c[k]=cur[k];});stars.push({id,t:Date.now(),k:cur.key,c});}
+  store('dmd-stars',stars);indexStars();renderStar();renderTabs();}
+function renderStar(){const on=isStarred(cur),b=$('starBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Remove star':'Star this question');b.querySelector('span').textContent=on?'Starred':'Star';}
+function renderTabs(){const t=$('tab-star');if(t)t.textContent=stars.length?`Starred (${stars.length})`:'Starred';}
+const STAR_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg>';
+function renderStarView(){const el=$('starView');
+  if(!stars.length){el.innerHTML=`<div class="dash-empty"><h3>No starred questions</h3><p>During a session, tap the star next to a question to save it here. Starred questions come back to you, and similar ones show up more often.</p></div>`;return;}
+  const list=stars.slice().reverse();
+  el.innerHTML=`<div class="star-head"><div><h3>Starred</h3><p class="dmeta">${stars.length} saved. Similar questions come up more often in your sessions.</p></div><button type="button" class="btn" id="starPractice">Practice these (${Math.min(stars.length,50)})</button></div>
+    <ol class="starlist">${list.map(s=>`<li data-id="${esc(s.id)}"><div class="sl-top"><span class="lbl">${esc(TYPES[s.k]?TYPES[s.k].label:s.k)} · ${dstr(s.t)}</span><button type="button" class="star-x" data-unstar aria-label="Remove star">${STAR_SVG}</button></div>
+      <div class="sl-q">${s.c.q}</div><div class="sl-a">Answer: <b>${esc(fa(s.c))}${s.c.unit?' '+esc(s.c.unit):''}</b></div>
+      <details><summary>Method</summary><ol class="steps">${(s.c.steps||[]).map(x=>`<li>${x}</li>`).join('')}</ol>${s.c.say?`<p class="say">Say it: <em>${s.c.say}</em></p>`:''}${s.c.extra||''}</details></li>`).join('')}</ol>`;
+  el.querySelectorAll('[data-unstar]').forEach(b=>b.addEventListener('click',()=>{const id=b.closest('li').dataset.id;stars=stars.filter(s=>s.id!==id);store('dmd-stars',stars);indexStars();renderTabs();renderStarView();}));
+  $('starPractice').onclick=()=>{const ids=stars.map(s=>s.id).sort(()=>Math.random()-.5).slice(0,50);ses={n:ids.length,res:[],replay:ids};saveSes();view('play');next();};}
 function renderDash(){const hist=load('dmd-hist')||[],el=$('dash'),skills=skillStats();
   const answered=skills.reduce((s,x)=>s+x.all,0),focus=skills.filter(x=>x.st==='weak').sort((a,b)=>a.acc-b.acc).slice(0,2).map(x=>TYPES[x.k].label),weak=skills.filter(x=>x.st==='weak').map(x=>x.k);
   let h=`<h3>Skills</h3><p class="dmeta">${answered?`Tick what you want to practice.${focus.length?` Focus next: <b>${focus.join(', ')}</b>`:''}`:'Tick the skills for your next session. Accuracy and timing fill in as you practice.'}</p>`;
@@ -911,12 +957,12 @@ function renderDash(){const hist=load('dmd-hist')||[],el=$('dash'),skills=skillS
 let ses=load('dmd-session');if(!ses||!Array.isArray(ses.res)||!(ses.n>0)||ses.res.length>=ses.n)ses=null;
 const saveSes=()=>store('dmd-session',ses);
 const PER_Q=15; // seconds per question used for the time estimate
-let tab=load('dmd-tab')==='prog'?'prog':'new';
+let tab=['prog','star'].includes(load('dmd-tab'))?load('dmd-tab'):'new';
 function view(v){$('startView').hidden=v!=='start';$('playView').hidden=v!=='play';$('sumView').hidden=v!=='sum';
-  const on=v==='play';$('stats').hidden=!on;$('stopBtn').hidden=!on;$('prog').hidden=!on;$('controls').hidden=v!=='start';$('sesInfo').hidden=!on;if(on)$('sesInfo').textContent=selLabel()+' · '+(onlyMult()?'Adaptive':lvl[0].toUpperCase()+lvl.slice(1));renderLvl();
-  const st=v==='start',nw=st&&tab==='new';$('tabs').hidden=!st;$('controls').hidden=!nw;$('startView').hidden=!nw;$('progView').hidden=!(st&&tab==='prog');
+  const on=v==='play';$('stats').hidden=!on;$('stopBtn').hidden=!on;$('prog').hidden=!on;$('controls').hidden=v!=='start';$('sesInfo').hidden=!on;if(on)$('sesInfo').textContent=ses&&ses.replay?'Starred questions':selLabel()+' · '+(onlyMult()?'Adaptive':lvl[0].toUpperCase()+lvl.slice(1));renderLvl();
+  const st=v==='start',nw=st&&tab==='new';$('tabs').hidden=!st;$('controls').hidden=!nw;$('startView').hidden=!nw;$('progView').hidden=!(st&&tab==='prog');$('starView').hidden=!(st&&tab==='star');renderTabs();
   document.querySelectorAll('#tabs [role=tab]').forEach(b=>{const on2=b.dataset.tab===tab;b.setAttribute('aria-selected',on2);b.tabIndex=on2?0:-1;});
-  if(nw)renderDash();else if(st)renderProg();}
+  if(nw)renderDash();else if(st&&tab==='prog')renderProg();else if(st)renderStarView();}
 function renderStats(){if(!ses)return;const r=ses.res,right=r.filter(x=>x.ok).length,t=r.reduce((a,x)=>a+x.sec,0);
   $('sQ').textContent=Math.min(r.length+(answered?0:1),ses.n);$('sN').textContent=ses.n;$('sRight').textContent=right+'/'+r.length;
   $('sAvg').textContent=r.length?Math.round(t/r.length)+'s':'–';$('progBar').style.width=(r.length/ses.n*100)+'%';}
@@ -928,11 +974,16 @@ function record(ok,skip){if(!ses||answered)return;answered=true;clearInterval(ti
   logAnswer(cur,ok,sec);renderStats();if(ses.res.length>=ses.n)$('nextBtn').textContent='See score';return sec;}
 const isDone=()=>ses&&ses.res.length>=ses.n;
 
+$('starBtn').addEventListener('click',toggleStar);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===tab)return;tab=b.dataset.tab;store('dmd-tab',tab);view('start');});
 const recentQ=[];
 function next(){if(isDone())return finish();
-  const k=chosen.length===1?chosen[0]:pickSkill(),gen=()=>k==='mult'?mNext():lvl==='hard'?TYPES[k].gen():SIMPLE[k](lvl==='easy');let g=gen();for(let i=0;i<15&&recentQ.includes(g.q);i++)g=gen();
-  recentQ.push(g.q);if(recentQ.length>4)recentQ.shift();cur=Object.assign({key:k},g);answered=false;
+  let k,g;
+  if(ses&&ses.replay){const st=stars.find(s=>s.id===ses.replay[ses.res.length])||pick(stars);if(!st)return finish();k=st.k;g=JSON.parse(JSON.stringify(st.c));}
+  else{k=chosen.length===1?chosen[0]:pickSkill();const gen=()=>k==='mult'?mNext():lvl==='hard'?TYPES[k].gen():SIMPLE[k](lvl==='easy');g=gen();
+    const shapes=STARSHAPE[k];if(shapes&&k!=='mult'&&Math.random()<.35)for(let i=0;i<30;i++){const h=gen();if(shapes.has(shapeOf(h.q))){g=h;break;}}
+    for(let i=0;i<15&&recentQ.includes(g.q);i++)g=gen();}
+  recentQ.push(g.q);if(recentQ.length>4)recentQ.shift();cur=Object.assign({key:k},g);answered=false;renderStar();
   $('qtype').textContent=TYPES[k].label;$('question').innerHTML=cur.q;$('unit').textContent=cur.unit;$('answer').value='';const mc=!!cur.choices;$('choices').hidden=!mc;$('form').classList.toggle('mc',mc);
   if(mc){$('choices').innerHTML=cur.choices.map((c,i)=>`<button type="button" class="btn ghost choice" data-i="${i}">${c}</button>`).join('');try{$('answer').blur()}catch(e){}}$('result').hidden=true;$('nextBtn').textContent='Next';
   start=Date.now();clearInterval(tick);tick=setInterval(()=>{$('timer').textContent=elapsed()+'s'},500);$('timer').textContent='0s';renderStats();
