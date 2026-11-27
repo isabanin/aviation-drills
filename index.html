@@ -123,7 +123,7 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
 .bar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:500}
 .bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden;margin:6px 0 4px}
 .bar i{display:block;height:100%;border-radius:4px}
-.bar i.weak{background:var(--bad)}.bar i.ok{background:var(--magenta)}.bar i.strong{background:var(--good)}
+.bar i.weak{background:var(--bad)}.bar i.new{background:var(--muted)}.bar i.ok{background:var(--magenta)}.bar i.strong{background:var(--good)}
 .bar-meta{font-size:.84rem;color:var(--muted)}.bar-meta b{color:var(--ink);font-family:var(--mono)}
 .misslog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-width:640px}
 .misslog li{border-top:1px solid var(--rule);padding:9px 0;display:flex;flex-direction:column;gap:3px}
@@ -160,7 +160,7 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
 .tbl-wrap{overflow-x:auto;width:100%}
 .sk td:last-child,.sk th:last-child{text-align:right}
 .chip{display:inline-block;font:600 .74rem var(--body);padding:3px 8px;border-radius:999px;white-space:nowrap}
-.chip.strong{background:var(--good-soft);color:var(--good)} .chip.ok{background:var(--t-sq);color:var(--ink)} .chip.weak{background:var(--bad-soft);color:var(--bad)} .chip.none{background:var(--t-mir);color:var(--muted)}
+.chip.strong{background:var(--good-soft);color:var(--good)} .chip.ok{background:var(--t-sq);color:var(--ink)} .chip.weak{background:var(--bad-soft);color:var(--bad)} .chip.none,.chip.new{background:var(--t-mir);color:var(--muted)}
 .heat-wrap{display:flex;flex-direction:column;gap:10px;width:100%}
 .heat{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;max-width:400px;width:100%;font-family:var(--mono);font-size:.85rem;font-variant-numeric:tabular-nums}
 .heat>*{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px;min-width:0}
@@ -857,10 +857,16 @@ function wireSel(el,weak){
   $('skAll').addEventListener('change',e=>setChosen(e.target.checked?MIXED:[]));
   el.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>setChosen(b.dataset.q==='all'?MIXED:b.dataset.q==='none'?[]:weak)));}
 // ---- Progress tab ----
+// Status from your recent form: the last 30 answers, newer ones count more (each step back weighs 8% less).
+// Right on time = 1, right but slow = 0.75, wrong = 0. Strong at 85%+, Okay at 65%+, below that Needs work. Under 5 answers: still learning.
 function skillStats(){const lg=load('dmd-log')||{};
-  return Object.keys(TYPES).map(k=>{const a=lg[k]||[],n=a.length,ok=a.filter(x=>x[0]).length,slow=a.filter(x=>x[0]&&x[1]>(k==='mult'?x[2]:Math.max(x[2],TARGET[k]))).length,avg=n?Math.round(a.reduce((s,x)=>s+x[1],0)/n):0,it=items['s:'+k];
-    const acc=n?Math.round(ok/n*100):null,st=!n?'none':acc<75||slow/n>.4?'weak':acc>=90&&slow/n<=.2?'strong':'ok';return{k,n,ok,slow,acc,avg,st,all:it?it.n:0};});}
-const CHIP={strong:'Strong',ok:'Okay',weak:'Needs work',none:'No data'};
+  return Object.keys(TYPES).map(k=>{const all=lg[k]||[],a=all.slice(-30),n=a.length,it=items['s:'+k],isSlow=x=>x[0]&&x[1]>(k==='mult'?x[2]:Math.max(x[2],TARGET[k]));
+    const r=a.slice(-20),rn=r.length,ok=r.filter(x=>x[0]).length,slow=r.filter(isSlow).length,avg=rn?Math.round(r.reduce((s,x)=>s+x[1],0)/rn):0;
+    let wsum=0,ssum=0;a.forEach((x,i)=>{const w=Math.pow(.92,n-1-i);wsum+=w;ssum+=w*(x[0]?(isSlow(x)?.75:1):0);});
+    const score=n?Math.round(ssum/wsum*100):null,acc=rn?Math.round(ok/rn*100):null;
+    const st=!n?'none':n<5?'new':score>=85?'strong':score>=65?'ok':'weak';
+    return{k,n:rn,ok,slow,acc,avg,score,st,all:it?it.n:0};});}
+const CHIP={strong:'Strong',ok:'Okay',weak:'Needs work',new:'Learning',none:'No data'};
 const dstr=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 function trendSvg(hist){const W=600,H=190,L=34,Rp=12,T=12,B=28,pts=hist.slice(-20),n=pts.length,x=i=>L+(n===1?(W-L-Rp)/2:i*(W-L-Rp)/(n-1)),lo=Math.max(0,Math.min(50,Math.floor((Math.min(...pts.map(p=>p.pct))-10)/10)*10)),y=v=>T+(100-v)*(H-T-B)/(100-lo);
   let g=`<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Session scores, last ${n} sessions">`;
@@ -877,8 +883,8 @@ function renderProg(){const el=$('progView'),hist=load('dmd-hist')||[],misses=lo
   let h=`<div class="tiles"><div class="tile"><b>${answered}</b><span>answers logged</span></div><div class="tile"><b>${hist.length}</b><span>sessions</span></div>`;
   h+=`<div class="tile"><b>${la===null?'–':la+'%'}</b><span>avg of last 5 sessions${pa!==null&&la!==null?`<em class="${la>=pa?'up':'down'}">${la>=pa?'▲':'▼'} ${Math.abs(la-pa)} vs the 5 before</em>`:''}</span></div><div class="tile"><b>${tot?Math.round(okAll/tot*100)+'%':'–'}</b><span>right overall</span></div></div>`;
   if(hist.length>=2)h+=`<section><h3>Score trend</h3>${trendSvg(hist)}<p class="note">Last ${Math.min(20,hist.length)} sessions. Dashed line is 90%.</p></section>`;
-  const ranked=sk.filter(x=>x.n).sort((a,b)=>(a.acc-b.acc)||(b.slow/b.n-a.slow/a.n));
-  if(ranked.length)h+=`<section><h3>Where you're losing points</h3><p class="note">Weakest first. Bar shows how often you got it right; slow means right but past the target time.</p><ul class="bars">${ranked.map(x=>`<li><div class="bar-head"><span>${TYPES[x.k].label}</span><span class="chip ${x.st}">${CHIP[x.st]}</span></div><div class="bar"><i class="${x.st}" style="width:${x.acc}%"></i></div><div class="bar-meta"><b>${x.acc}%</b> right · ${x.slow?`<b>${Math.round(x.slow/x.n*100)}%</b> slow · `:''}avg ${x.avg}s (target ${TARGET[x.k]}s) · ${x.n} answers</div></li>`).join('')}</ul></section>`;
+  const ranked=sk.filter(x=>x.n).sort((a,b)=>a.score-b.score);
+  if(ranked.length)h+=`<section><h3>Where you're losing points</h3><p class="note">Weakest first. Status uses your recent form: newer answers count more, and a right-but-slow answer counts as three quarters. Bar and numbers are your last 20 answers.</p><ul class="bars">${ranked.map(x=>`<li><div class="bar-head"><span>${TYPES[x.k].label}</span><span class="chip ${x.st}">${CHIP[x.st]}</span></div><div class="bar"><i class="${x.st}" style="width:${x.acc}%"></i></div><div class="bar-meta"><b>${x.acc}%</b> right · ${x.slow?`<b>${Math.round(x.slow/x.n*100)}%</b> slow · `:''}avg ${x.avg}s (target ${TARGET[x.k]}s) · ${x.n} answers</div></li>`).join('')}</ul></section>`;
   if(misses.length)h+=`<section><h3>Recent misses</h3><ol class="misslog">${misses.slice(-10).reverse().map(m=>`<li><div class="mq">${esc(m.q)}</div><div class="ma"><span>${esc(TYPES[m.k]?TYPES[m.k].label:m.k)} · ${dstr(m.t)}</span><b>${m.skip?'Skipped · ':''}${esc(m.a)}</b></div></li>`).join('')}</ol></section>`;
   h+=`<section><h3>Times table</h3><div class="heat-wrap"><div class="heat" role="grid" aria-label="Times table weak spots"><div class="hd">×</div>`;
   for(let j=2;j<=9;j++)h+=`<div class="hd">${j}</div>`;
