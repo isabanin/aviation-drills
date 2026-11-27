@@ -133,6 +133,15 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
 .hist li{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;border-top:1px solid var(--rule);padding-top:6px}
 .hist li b{font-family:var(--mono)}.hist li b.hi{color:var(--good)}.hist li b.mid{color:var(--magenta)}.hist li b.lo{color:var(--bad)}
 .hist li em{font-style:normal;color:var(--muted);font-size:.82rem;grid-column:1/-1}
+.choices{display:flex;flex-wrap:wrap;gap:10px}
+.choice{flex:1 1 150px;font-size:1rem}
+.btn.choice.ok{background:var(--good);border-color:var(--good);color:#fff}
+.btn.choice.no{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.btn.choice.right{border-color:var(--good);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.answer-row.mc .field,.answer-row.mc #checkBtn{display:none}
+.wxtxt.wrap{white-space:pre-wrap!important;overflow-wrap:anywhere}
+@media (max-width:440px){.wxtxt{font-size:.72rem!important;padding:10px 8px!important}}
+.wxtxt{font:500 .8rem/1.6 var(--mono);white-space:pre;overflow-x:auto;background:var(--paper);border-radius:8px;padding:10px 12px;margin:10px 0 0;color:var(--ink)}
 .start-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -271,6 +280,7 @@ h3.ns{border-top:1px solid var(--rule);padding-top:16px;width:100%}
       <div class="qtype" id="qtype"></div>
       <p class="question" id="question"></p>
     </div>
+    <div class="choices" id="choices" hidden></div>
     <form class="answer-row" id="form" autocomplete="off">
       <label class="field" for="answer"><input id="answer" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit" id="unit"></span></label>
       <button class="btn" type="submit" id="checkBtn">Check</button>
@@ -507,6 +517,61 @@ function recip(lvl){const easy=lvl==='easy',hard=lvl==='hard',base={tol:0,extra:
   return Object.assign(base,{q,unit:'',ans:r,hdg:true,steps:recipSteps(h)});}
 // Holding minutes that multiply easily with the burn rate: 50 and 100 lb/min take any time, 40/60/80 only 10-15-20-30, 70 only 10-20-30
 const holdMin=(pm,list)=>{const ok=pm===50||pm===100?list:pm===70?list.filter(m=>[10,20,30].includes(m)):list.filter(m=>[10,15,20,30].includes(m));return pick(ok.length?ok:[10,20]);};
+// Weather & minimums: read a TAF or ATIS and make the call. Multiple choice.
+// Alternate (121.619): from 1 h before to 1 h after ETA, forecast ceiling >= 2,000 ft and visibility >= 3 sm, or an alternate is required.
+// Approach start: touchdown RVR controls. CAT I: RVR 1800 with touchdown zone + centerline lights, 2400 without. CAT II: RVR 1200 and needs those lights.
+const WXAPT=['KEWR','KORD','KDCA','KBOS','KCLT','KIAD','KPHL','KDTW','KMSP','KDEN','KPIT','KBWI','KRDU','KCLE'];
+const VIS=[['P6SM',7],['5SM',5],['4SM',4],['3SM',3],['2SM',2],['1 1/2SM',1.5],['1SM',1],['3/4SM',.75],['1/2SM',.5]];
+const ceilOf=sky=>{let c=Infinity;for(const m of sky.matchAll(/(BKN|OVC|VV)(\d{3})/g))c=Math.min(c,+m[2]*100);return c;};
+const wxFor=v=>v>=6?'':v>=3?pick(['','-SHRA','-RA']):v>=1?pick(['BR','-RA BR','-SN']):'FG';
+const dHM=(day,m)=>`${String(day+Math.floor(m/1440)).padStart(2,'0')}${hh(m%1440)}`;
+function tafGroup(lvl,good){ // a group that meets (good) or fails the 2,000 and 3 rule
+  const easy=lvl==='easy',hard=lvl==='hard';let vis,sky;
+  if(good){vis=pick(easy?VIS.slice(0,2):VIS.slice(0,4));const c=easy?pick([40,50,80,120]):pick([20,25,30,35,50]);
+    sky=pick(easy?[`BKN0${c<100?String(c).padStart(2,'0'):c}`,`SCT0${c<100?String(c).padStart(2,'0'):c}`,'SKC']:[`BKN${String(c).padStart(3,'0')}`,`OVC${String(c).padStart(3,'0')}`,`SCT${String(R(8,15)).padStart(3,'0')} BKN${String(c).padStart(3,'0')}`,`FEW005 OVC${String(c).padStart(3,'0')}`]);
+    if(easy)sky=sky.replace(/(BKN|SCT)0?(\d{2,3})/,(m,t,n)=>t+String(+n).padStart(3,'0'));}
+  else{const failCeil=Math.random()<.5;
+    if(failCeil){vis=pick(easy?VIS.slice(0,2):VIS.slice(0,4));const c=easy?pick([5,8,10]):pick(hard?[2,4,8,12,15,19]:[8,10,12,15]);if(hard&&c<=4&&Math.random()<.5){sky=`VV${String(c).padStart(3,'0')}`;vis=pick(VIS.slice(7));}else sky=pick([`BKN${String(c).padStart(3,'0')}`,`OVC${String(c).padStart(3,'0')}`]);}
+    else{vis=pick(easy?VIS.slice(6):VIS.slice(4,hard?9:7));sky=pick([`BKN${String(easy?40:R(20,40)).padStart(3,'0')}`,`SCT${String(R(8,15)).padStart(3,'0')}`,'OVC025']);}}
+  const w=wxFor(vis[1]);return{vis,sky,txt:`${String(R(0,35)*10).padStart(3,'0')}${String(R(5,18)).padStart(2,'0')}KT ${vis[0]}${w?' '+w:''} ${sky}`,ok:vis[1]>=3&&ceilOf(sky)>=2000};}
+function tafQ(lvl){const easy=lvl==='easy',hard=lvl==='hard',apt=pick(WXAPT),day=R(10,26),t0=R(0,23)*60,need=Math.random()<.5;
+  for(let tries=0;tries<200;tries++){
+    const n=easy?R(2,3):hard?R(3,5):R(3,4),gs=[{s:t0,...tafGroup(lvl,Math.random()<.6)}];let t=t0;
+    for(let i=1;i<n;i++){t+=R(3,7)*60+(hard?pick([0,0,30]):0);gs.push({s:t,...tafGroup(lvl,Math.random()<.55)});}
+    const end=t0+30*60,eta=t0+R(2,Math.min(22,Math.floor((t-t0)/60)+3))*60+pick([0,15,30,45]),w0=eta-60,w1=eta+60;
+    if(w1>end-60)continue;
+    gs.forEach((g,i)=>g.e=i+1<gs.length?gs[i+1].s:end);
+    if(gs.some(g=>Math.abs(g.s-w0)<(easy?60:hard?15:30)||Math.abs(g.s-w1)<(easy?60:hard?15:30)))continue;
+    const inW=gs.filter(g=>g.s<w1&&g.e>w0),req=inW.some(g=>!g.ok);if(req!==need)continue;
+    if(hard&&!req&&inW.length<2&&Math.random()<.6)continue;
+    const iss=t0-R(1,2)*60+20;
+    const taf=`TAF ${apt} ${dHM(day,iss)}Z ${dHM(day,t0).slice(0,4)}/${dHM(day,end).slice(0,4)}\n  ${gs[0].txt}\n${gs.slice(1).map(g=>`  FM${dHM(day,g.s)} ${g.txt}`).join('\n')}`;
+    const etaTxt=`${hh(eta)}Z${eta>=1440?` on the ${day+Math.floor(eta/1440)}${['th','st','nd','rd'][((day+Math.floor(eta/1440))%10<4&&Math.floor((day+Math.floor(eta/1440))/10)!==1)?(day+Math.floor(eta/1440))%10:0]}`:''}`;
+    const desc=g=>{const c=ceilOf(g.sky);return`${g===gs[0]?'Opening line':'FM'+dHM(day,g.s)} (${g===gs[gs.length-1]?'from '+hh(g.s)+'Z':hh(g.s)+'–'+hh(g.e)+'Z'}): ${c===Infinity?'no ceiling'+(/SCT|FEW/.test(g.sky)?' (FEW/SCT isn\'t a ceiling)':''):'ceiling '+fmt(c)+' ft'} ${c>=2000?'✓':'✗'}, visibility ${g.vis[0]==='P6SM'?'more than 6 sm':g.vis[0].replace('SM',' sm')} ${g.vis[1]>=3?'✓':'✗'}`;};
+    const q=(hard?pick([`Dispatch has you landing ${apt} at ${N(etaTxt)}. Do you need a destination alternate?`,`ETA ${apt} ${N(etaTxt)}. Based on this TAF, is a destination alternate required?`]):`ETA ${N(etaTxt)}. Is a destination alternate required?`)+`<pre class="wxtxt">${taf}</pre>`;
+    return{q,choices:['Yes, alternate required','No alternate needed'],ans:req?0:1,tol:0,unit:'',
+      steps:[`Window: 1 hour either side of the ETA, ${hh(w0)}Z to ${hh(w1)}Z`,`Need ceiling at least 2,000 ft and visibility at least 3 sm the whole time`,...inW.map(desc),req?`A group in the window fails, so you need an alternate`:`Every group in the window meets 2,000 and 3, so no alternate is needed`],
+      extra:`<p class="say">Part 121 domestic (121.619): 1 hour before to 1 hour after ETA, ceiling 2,000 ft and visibility 3 sm. Only BKN, OVC and VV make a ceiling. TEMPO and PROB lines are left out here; your OpSpecs say how to treat them.</p>`,
+      say:'1 hour either side of ETA, 2,000 and 3. Only BKN, OVC or VV is a ceiling.'};}
+  return tafQ(lvl);}
+const RVRS=[600,700,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,3000,4000,5000];
+function atisQ(lvl){const easy=lvl==='easy',hard=lvl==='hard',apt=pick(WXAPT),rw=String(R(1,36))+pick(['','L','R']),lightsOut=hard&&Math.random()<.3;
+  let tdz;const pool=easy?[600,800,1000,1400,1600,2400,3000,4000,5000]:RVRS;
+  for(;;){tdz=pick(pool);if(easy&&[1200,1800,2400].includes(tdz))continue;break;}
+  const cat1=lightsOut?2400:1800,c1=tdz>=cat1,c2=!lightsOut&&tdz>=1200,ans=c1?0:c2?1:2;
+  const mid=Math.max(600,tdz-pick([0,200,400])),roll=Math.max(600,mid-pick([0,200])),vv=pick(tdz<1000?[1,2]:tdz<2400?[1,2,3,4]:[3,4,5,8]);
+  const vis=tdz<=1000?'1/8':tdz<=1600?'1/4':tdz<=2000?'3/8':tdz<=2400?'1/2':tdz<=4000?'3/4':'1';
+  const atis=`${apt} ATIS INFO ${String.fromCharCode(65+R(0,25))} ${hh(R(0,23)*60+51)}Z. WIND ${String(R(0,35)*10).padStart(3,'0')} AT ${R(3,12)}. VISIBILITY ${vis}. ${tdz<=2400?'FOG':'MIST'}. ${vv<=2&&hard?'VERTICAL VISIBILITY':'CEILING OVERCAST'} ${vv*100}. ALTIMETER ${R(2960,3030)}. ILS RWY ${rw} APPROACH IN USE.${lightsOut?` RWY ${rw} TOUCHDOWN ZONE LIGHTS OUT OF SERVICE.`:''} RVR RWY ${rw} TOUCHDOWN ${tdz}, MIDPOINT ${mid}, ROLLOUT ${roll}.`;
+  const q=`${hard?pick(['You and the aircraft are CAT II qualified. Which approach can you begin?','Crew and airplane are CAT II capable. What can you fly?']):'Crew and aircraft are CAT II qualified. Which approach can you begin?'}<pre class="wxtxt wrap">${atis}</pre>`;
+  const steps=[`Touchdown RVR controls: ${tdz}`];
+  if(hard&&vv<=2)steps.push(`The low ceiling (${vv*100} ft) doesn't decide whether you can start the approach. Reported RVR does`);
+  steps.push(lightsOut?`Touchdown zone lights are out: CAT I needs RVR 2400 → ${tdz} ${c1?'✓':'✗'}`:`CAT I needs RVR 1800 with touchdown zone and centerline lights → ${tdz} ${c1?'✓':'✗'}`);
+  if(!c1)steps.push(lightsOut?`CAT II isn't available without touchdown zone lights`:`CAT II needs RVR 1200 → ${tdz} ${c2?'✓':'✗'}`);
+  steps.push(c1?'CAT I is fine':c2?'You need the CAT II approach':'Below minimums for both: hold or divert');
+  return{q,choices:['CAT I','Need CAT II','Neither'],ans,tol:0,unit:'',steps,
+    extra:`<p class="say">CAT I: DH 200 ft, RVR 1800 with touchdown zone and centerline lights (2400 or ½ sm without). CAT II: DH 100 ft, RVR 1200, needs those lights. Touchdown RVR controls. Your OpSpecs set the exact numbers.</p>`,
+    say:'Touchdown RVR: 1800 for CAT I, 1200 for CAT II. 2400 for CAT I if the lights are out.'};}
+function wxq(lvl){return Math.random()<.5?tafQ(lvl):atisQ(lvl);}
 const TYPES={
   desc:{label:'3:1 distance',gen(){
     const fix=pick(FIX),v=R(0,5);
@@ -674,6 +739,7 @@ const TYPES={
   tz:{label:'Time zones',gen(){return tzq('hard');}},
   tmath:{label:'Time math',gen(){return tm('hard');}},
   recip:{label:'Reciprocal headings',gen(){return recip('hard');}},
+  wx:{label:'Weather & minimums',gen(){return wxq('hard');}},
   mult:{label:'Math skills',gen(){return mNext();}}
 };
 function mCat(a,b){const lo=Math.min(a,b),hi=Math.max(a,b);
@@ -730,13 +796,14 @@ const SIMPLE={
   tz(e){return tzq(e?'easy':'medium');},
   tmath(e){return tm(e?'easy':'medium');},
   recip(e){return recip(e?'easy':'medium');},
+  wx(e){return wxq(e?'easy':'medium');},
   climb(e){const g=e?pick([200,300,400,500]):pick([200,250,300,350,400,450,500,600]),gs=e?pick([120,180,240,300]):R(4,10)*30,npm=gs/60,fpm=g*npm;
     return{q:`SID requires ${N(g+' ft/nm')}. Groundspeed ${N(gs+' kt')}. Minimum climb rate?`,unit:'fpm',ans:fpm,tol:e?0:50,
       steps:[`${gs} ÷ 60 = ${npm} nm/min`,`Feet per nm × nm per minute: ${g} × ${npm}`,...mulSteps(g,npm)],say:'Gradient times nm per minute.'};},
 };
 const LEVELS=['easy','medium','hard'];
 const MIXED=Object.keys(TYPES);
-const fa=c=>{const n=c.ans;if(c.hdg)return h3(n)+'°';if(c.rwy)return r2(n);if(c.time)return String(n).padStart(4,'0');if(c.dur)return Math.floor(n/100)+':'+String(n%100).padStart(2,'0');if(c.unit==='nm/min')return(+n.toFixed(2)).toString();if(Math.abs(n)>=1000)return fmt(n);return(+n.toFixed(1)).toString();};
+const fa=c=>{const n=c.ans;if(c.choices)return c.choices[n];if(c.hdg)return h3(n)+'°';if(c.rwy)return r2(n);if(c.time)return String(n).padStart(4,'0');if(c.dur)return Math.floor(n/100)+':'+String(n%100).padStart(2,'0');if(c.unit==='nm/min')return(+n.toFixed(2)).toString();if(Math.abs(n)>=1000)return fmt(n);return(+n.toFixed(1)).toString();};
 
 let chosen=null,lvl='hard',cur=null,start=0,tick=null,answered=false,hiddenAt=0;
 const $=id=>document.getElementById(id);
@@ -748,7 +815,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // Low boxes get picked far more often. Items: times table facts (m:7x8), bridge kinds (m:x3...), and skills (s:desc...).
 const BOXW=[10,6,3.5,2,1.2,0.7],NEWW=4,SKW=[3,2.2,1.6,1.2,1,.8],SKNEW=1.5;
 // Seconds before a correct answer counts as slow. Multi-step problems get interview-style thinking time; memorized facts stay quick.
-const TARGET={desc:30,slow:45,rate:15,vsreq:60,wind:45,npm:10,fuel:30,hold:60,climb:20,xwind:20,tz:20,tmath:20,recip:6,mult:4};
+const TARGET={desc:30,slow:45,rate:15,vsreq:60,wind:45,npm:10,fuel:30,hold:60,climb:20,xwind:20,tz:20,tmath:20,recip:6,wx:45,mult:4};
 let items=load('dmd-items')||{},qn=load('dmd-qn')||0;
 if(!load('dmd-tv2')){Object.keys(items).forEach(k=>{const it=items[k];if(k.startsWith('s:')&&it.lastSlow){it.lastSlow=false;if(it.lastOk&&it.box<2)it.box=2;}});store('dmd-items',items);store('dmd-tv2',1);}
 (()=>{const old=load('dmd-miss');if(Array.isArray(old)){old.forEach(k=>{if(/^[2-9]x[2-9]$/.test(k)&&!items['m:'+k])items['m:'+k]={n:1,ok:0,slow:0,box:0,sec:0,lastQ:0,lastSlow:false,lastOk:false};});store('dmd-items',items);store('dmd-miss',null);}})();
@@ -860,9 +927,10 @@ const recentQ=[];
 function next(){if(isDone())return finish();
   const k=chosen.length===1?chosen[0]:pickSkill(),gen=()=>k==='mult'?mNext():lvl==='hard'?TYPES[k].gen():SIMPLE[k](lvl==='easy');let g=gen();for(let i=0;i<15&&recentQ.includes(g.q);i++)g=gen();
   recentQ.push(g.q);if(recentQ.length>4)recentQ.shift();cur=Object.assign({key:k},g);answered=false;
-  $('qtype').textContent=TYPES[k].label;$('question').innerHTML=cur.q;$('unit').textContent=cur.unit;$('answer').value='';$('result').hidden=true;$('nextBtn').textContent='Next';
+  $('qtype').textContent=TYPES[k].label;$('question').innerHTML=cur.q;$('unit').textContent=cur.unit;$('answer').value='';const mc=!!cur.choices;$('choices').hidden=!mc;$('form').classList.toggle('mc',mc);
+  if(mc){$('choices').innerHTML=cur.choices.map((c,i)=>`<button type="button" class="btn ghost choice" data-i="${i}">${c}</button>`).join('');try{$('answer').blur()}catch(e){}}$('result').hidden=true;$('nextBtn').textContent='Next';
   start=Date.now();clearInterval(tick);tick=setInterval(()=>{$('timer').textContent=elapsed()+'s'},500);$('timer').textContent='0s';renderStats();
-  try{$('answer').focus({preventScroll:true})}catch(e){}}
+  if(!mc)try{$('answer').focus({preventScroll:true})}catch(e){}}
 function show(kind,verdict){const r=$('result');r.className='result '+kind;
   r.innerHTML=`${verdict?`<div class="verdict">${verdict}</div>`:''}<ol class="steps">${cur.steps.map(s=>`<li>${s}</li>`).join('')}</ol><p class="say">Say it: <em>${cur.say}</em></p>${cur.extra&&kind!=='good'?cur.extra:''}`;r.hidden=false;}
 
@@ -871,7 +939,7 @@ const fv=n=>Math.abs(n)>=1000?fmt(Math.round(n)):String(+(+n).toFixed(2));
 function closeNote(v){if(!cur||!(cur.tol>0)||cur.time||cur.dur)return'';const has=cur.exact!==undefined,tgt=has?cur.exact:cur.ans;if(Math.abs(v-tgt)<0.5)return'';
   const u=cur.unit?' '+cur.unit:'',off=Math.abs(v-tgt);
   return`<div class="verdict">Close enough</div><p class="close-row"><span>You <b>${fv(v)}</b></span><span>Exact <b>${fv(tgt)}${u}</b></span>${has?`<span>Rule of thumb <b>${fa(cur)}</b></span>`:''}<span>Off by <b>${fv(off)}${u}</b></span></p>`;}
-function celebrate(sec,v){advancing=true;const b=$('checkBtn'),q=$('question'),tg=cur.target||TARGET[cur.key],note=closeNote(v);b.classList.add('ok');b.textContent='✓ '+sec+'s'+(sec>tg?' · slow':'');q.classList.add('done');
+function celebrate(sec,v,btn){advancing=true;const b=btn||$('checkBtn'),label=b.textContent,q=$('question'),tg=cur.target||TARGET[cur.key],note=closeNote(v);b.classList.add('ok');b.textContent=btn?'✓ '+label:'✓ '+sec+'s'+(sec>tg?' · slow':'');q.classList.add('done');
   const r=$('result');if(note){r.className='result good';r.innerHTML=note;r.hidden=false;}else r.hidden=true;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,css=getComputedStyle(document.documentElement),cols=['--magenta','--good','--ink'].map(v=>css.getPropertyValue(v).trim());
   if(!reduce){const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -879,11 +947,13 @@ function celebrate(sec,v){advancing=true;const b=$('checkBtn'),q=$('question'),t
       const a=Math.PI*2*i/18+Math.random()*.35,d=45+Math.random()*45,x=Math.cos(a)*d,y=Math.sin(a)*d;
       p.animate([{transform:'translate(-50%,-50%) scale(1) rotate(0deg)',opacity:1},{transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y+18}px)) scale(.35) rotate(${180+Math.random()*180}deg)`,opacity:0}],{duration:650+Math.random()*250,easing:'cubic-bezier(.15,.7,.35,1)'}).onfinish=()=>p.remove();}
     $('sRight').animate([{transform:'scale(1)'},{transform:'scale(1.5)',color:cols[1]},{transform:'scale(1)'}],{duration:500,easing:'ease-out'});}
-  setTimeout(()=>{b.classList.remove('ok');b.textContent='Check';q.classList.remove('done');advancing=false;next();},note?2600:reduce?600:950);}
+  setTimeout(()=>{b.classList.remove('ok');if(!btn)b.textContent='Check';q.classList.remove('done');advancing=false;next();},note?2600:reduce?600:950);}
 
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!cur||advancing||!ses)return;const raw=$('answer').value.trim(),v=parseFloat((cur.time||cur.dur?raw.replace(/[.:]/g,''):raw).replace(/[,:]/g,''));if(isNaN(v))return;
   const ok=cur.hdg?(v%360||360)===cur.ans:cur.time?v%2400===cur.ans:cur.dur||cur.rwy?v===cur.ans:Math.abs(v-cur.ans)<=cur.tol,sec=answered?elapsed():record(ok);
   if(ok)celebrate(sec,v);else show('bad',`Answer is ${fa(cur)}${cur.unit?' '+cur.unit:''}`);});
+$('choices').addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b||!cur||!cur.choices||advancing||!ses)return;const i=+b.dataset.i,ok=i===cur.ans,sec=answered?elapsed():record(ok);
+  if(ok){$('choices').querySelectorAll('.choice').forEach(x=>x.classList.remove('no'));celebrate(sec,undefined,b);}else{b.classList.add('no');$('choices').querySelectorAll('.choice')[cur.ans].classList.add('right');show('bad',`Answer: ${fa(cur)}`);}});
 $('revealBtn').onclick=()=>{if(!cur||advancing||!ses)return;record(false);show('reveal',`Answer: ${fa(cur)}${cur.unit?' '+cur.unit:''}`);};
 const goNext=()=>{if(advancing||!ses)return;if(!answered)record(false,true);next();};
 $('nextBtn').onclick=goNext;
